@@ -188,7 +188,7 @@ export default function FormatScreen() {
                 <TouchableOpacity onPress={() => {
                   Alert.alert(t('删除赛程'), t('确定删除这个赛程吗？'), [
                     { text: t('取消'), style: 'cancel' },
-                    { text: t('删除'), style: 'destructive', onPress: () => removeTournament(tournament!.id).then(setSaved) },
+                    { text: t('删除'), style: 'destructive', onPress: () => removeTournament(x.id).then(setSaved) },
                   ]);
                 }}><Text style={styles.delete}>{t("删除")}</Text></TouchableOpacity>
               </View>
@@ -280,9 +280,10 @@ export default function FormatScreen() {
       result={results[m.id]}
       small={compact}
       onWin={(side) => {
-        const sA = m.a != null && m.b != null
-          ? (side === 'a' ? 11 : 9) : null;
-        setResult(m.id, side, m, sA, sA == null ? null : 18 - sA);
+        const hasBoth = m.a != null && m.b != null;
+        const sA = hasBoth ? (side === 'a' ? 11 : 7) : null;
+        const sB = hasBoth ? (side === 'a' ? 7 : 11) : null;
+        setResult(m.id, side, m, sA, sB);
       }}
       onScore={m.a != null && m.b != null ? () => scoreMatch(m.a as Ref, m.b as Ref, m.id) : undefined}
     />

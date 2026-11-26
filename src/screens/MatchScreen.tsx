@@ -872,11 +872,16 @@ export default function MatchScreen() {
       content: t('确定要结束本场比赛吗？将以当前场分与小局比分记录结果。'),
       confirmText: t('确定'), cancelText: t('取消'),
       onConfirm: () => {
-        const w: Side = gamesA !== gamesB ? (gamesA > gamesB ? 'A' : 'B') : (scoreA >= scoreB ? 'A' : 'B');
         // 当前局 0:0（还没打过球）不计入局史，避免历史里多出一条"第 N 局 0:0"
         const games = scoreA === 0 && scoreB === 0
           ? gameHistory
           : [...gameHistory, { a: scoreA, b: scoreB, winner: scoreA >= scoreB ? 'A' as Side : 'B' as Side, index: gameHistory.length + 1 }];
+        // 一局都没打过：没有任何可记录的结果，不写入一条"0 局 A 胜"的假记录
+        if (games.length === 0) {
+          Alert.alert(t('提示'), t('还没有完成任何一局，无法结束比赛'));
+          return;
+        }
+        const w: Side = gamesA !== gamesB ? (gamesA > gamesB ? 'A' : 'B') : (scoreA >= scoreB ? 'A' : 'B');
         const date = cfg.dateLabel || new Date().toISOString();
         completeMatch({
           id: `M${Date.now()}`, date,

@@ -45,8 +45,10 @@ export default function ScoreScreen() {
   const [gamesToWin, setGamesToWin] = useState(2);
   const [pointsToWin, setPointsToWin] = useState(11);
   const [singles, setSingles] = useState(true);
-  const [nameA, setNameA] = useState(t('蓝方'));
-  const [nameB, setNameB] = useState(t('红方'));
+  // 选手名存语言无关值：'' = 默认（显示/开赛时按当前语言翻译为 蓝方/红方），
+  // 避免把 t() 译文存进 state 后切换语言导致 name !== t('蓝方') 比较失效
+  const [nameA, setNameA] = useState('');
+  const [nameB, setNameB] = useState('');
   const [serveInterval, setServeInterval] = useState(2);
   const [winByTwo, setWinByTwo] = useState(true);
   const [interGameRest, setInterGameRest] = useState(false);
@@ -138,7 +140,8 @@ export default function ScoreScreen() {
       title: title.trim() || t('训练赛'),
       dateLabel,
       pointsToWin, gamesToWin: free ? winsRequiredFromFreePickerIndex(freeIdx) : gamesToWin,
-      serveInterval, winByTwo, singles, nameA, nameB,
+      serveInterval, winByTwo, singles,
+      nameA: nameA || t('蓝方'), nameB: nameB || t('红方'),
       interGameRest, autoCourtSwap,
       free: free && freeIdx === 0 ? true : undefined,
     };
@@ -151,7 +154,7 @@ export default function ScoreScreen() {
   };
 
   const commitPlayer = () => {
-    const v = playerDraft.trim() || (playerModal === 'A' ? t('蓝方') : t('红方'));
+    const v = playerDraft.trim();   // 空 = 恢复默认（语言无关），显示时按当前语言翻译
     if (playerModal === 'A') setNameA(v); else setNameB(v);
     setPlayerModal(null);
   };
@@ -258,8 +261,8 @@ export default function ScoreScreen() {
             </TouchableOpacity>
           </View>
         </View>
-        {nameA !== t('蓝方') && <Text style={styles.playerChosen}>{tp('{side}选手', { side: t('蓝方') })}：{nameA}</Text>}
-        {nameB !== t('红方') && <Text style={styles.playerChosen}>{tp('{side}选手', { side: t('红方') })}：{nameB}</Text>}
+        {!!nameA && <Text style={styles.playerChosen}>{tp('{side}选手', { side: t('蓝方') })}：{nameA}</Text>}
+        {!!nameB && <Text style={styles.playerChosen}>{tp('{side}选手', { side: t('红方') })}：{nameB}</Text>}
 
         {/* 开始比赛 */}
         <View style={styles.startRow}>
