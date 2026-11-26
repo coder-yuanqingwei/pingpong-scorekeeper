@@ -254,5 +254,7 @@
  "恢复默认": "Restore defaults",
  "将所有设置恢复为默认值？": "Restore all settings to defaults?",
  "恢复默认设置": "Restore defaults",
- "我的": "Me"
+ "我的": "Me",
+ "选择每局分数": "Select points per game",
+ "关闭": "Close"
 }

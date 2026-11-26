@@ -391,6 +391,8 @@ const EN: Record<string, string> = {
   '{name} 加一分': '{name} +1 point',
   '{name}获胜！': '{name} wins!',
   '第{n}局 {a}:{b}': 'Game {n} {a}:{b}',
+  '选择每局分数': 'Select points per game',
+  '关闭': 'Close',
 };
 
 /** 动态标签的模式化翻译：中文原文带数字/变量时（如「第3局」「7局4胜」），精确查表失败后按规则翻译。

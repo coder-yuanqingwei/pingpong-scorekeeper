@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  Modal, TextInput, Alert, Switch, useWindowDimensions,
+  Modal, TextInput, Alert, Switch,
 } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -62,12 +62,8 @@ export default function ScoreScreen() {
   // 原型 currentCustomScore / isCustomSelected：自定义每局分数下拉（utils/customScoreOptions）
   const [currentCustomScore, setCurrentCustomScore] = useState(CUSTOM_SCORE_DEFAULT);
   const [isCustomSelected, setIsCustomSelected] = useState(false);
-  // 通用锚定下拉：'free'（赛制）| 'custom'（每局分数）
+  // 通用下拉弹层：'free'（赛制）| 'custom'（每局分数）——居中 Modal，手机/Web 均可滚动
   const [ddKind, setDdKind] = useState<'free' | 'custom' | null>(null);
-  const freeAnchorRef = React.useRef<React.ComponentRef<typeof TouchableOpacity> | null>(null);
-  const customAnchorRef = React.useRef<React.ComponentRef<typeof TouchableOpacity> | null>(null);
-  const [anchorPos, setAnchorPos] = useState<{ x: number; y: number; w: number } | null>(null);
-  const { width: winW } = useWindowDimensions();
 
   useFocusEffect(useCallback(() => {
     loadSettings().then((s: Settings) => {
@@ -97,13 +93,6 @@ export default function ScoreScreen() {
       navigation.setParams({ preset: null });
     }
   }, [route.params, navigation]));
-
-  const openDropdown = (kind: 'free' | 'custom', ref: React.RefObject<React.ComponentRef<typeof TouchableOpacity> | null>) => {
-    ref.current?.measureInWindow((x, y, w) => {
-      setAnchorPos({ x, y, w });
-      setDdKind(kind);
-    });
-  };
 
   // 原型 onFreeGamesSelectorChange：选中下拉项 → 应用赛制并持久化
   const applyFreePick = (idx: number) => {
@@ -196,11 +185,10 @@ export default function ScoreScreen() {
           <TouchableOpacity style={styles.radioItem} onPress={() => { setGamesToWin(1); setIsFree(false); }}>
             <RadioDot on={gamesToWin === 1 && !isFree} /><Text style={styles.radioLabel}>{t("1局1胜")}</Text>
           </TouchableOpacity>
-          {/* 4. 自由赛制（原型 freeGamesOptions：闲时「更多」，选中显示赛制名；点按弹锚定下拉） */}
+          {/* 4. 自由赛制（原型 freeGamesOptions：闲时「更多」，选中显示赛制名；点按弹下拉） */}
           <TouchableOpacity
-            ref={freeAnchorRef}
             style={styles.radioItem}
-            onPress={() => openDropdown('free', freeAnchorRef)}
+            onPress={() => setDdKind('free')}
             accessibilityLabel={t("自由赛制")}
           >
             <RadioDot on={isFree} />
@@ -221,11 +209,10 @@ export default function ScoreScreen() {
           <TouchableOpacity style={styles.radioItem} onPress={() => { setPointsToWin(11); setIsCustomSelected(false); }}>
             <RadioDot on={pointsToWin === 11 && !isCustomSelected} /><Text style={styles.radioLabel}>{t("11分")}</Text>
           </TouchableOpacity>
-          {/* 8. 自定义每局分数（原型 customScoreOptions：闲时「自定义(7分)」，选中显示当前分值；点按弹锚定下拉） */}
+          {/* 8. 自定义每局分数（原型 customScoreOptions：闲时「自定义(7分)」，选中显示当前分值；点按弹下拉） */}
           <TouchableOpacity
-            ref={customAnchorRef}
             style={styles.radioItem}
-            onPress={() => openDropdown('custom', customAnchorRef)}
+            onPress={() => setDdKind('custom')}
             accessibilityLabel={t("自定义分数")}
           >
             <RadioDot on={isCustomSelected} />
@@ -295,48 +282,48 @@ export default function ScoreScreen() {
         </View>
       </ScrollView>
 
-      {/* 自由赛制/自定义分数 下拉（原型 picker selector 弹出样式：白卡圆角阴影、选项居中、点外部关闭） */}
-      {ddKind !== null && (() => {
-        const opts = ddKind === 'free' ? FREE_GAMES_SELECTOR_RANGE : CUSTOM_SCORE_SELECTOR_RANGE;
-        const curIdx = ddKind === 'free' ? freeIdx : customScoreIndexOf(pointsToWin);
-        const curOn = ddKind === 'free' ? isFree : isCustomSelected;
-        const onPick = ddKind === 'free' ? applyFreePick : applyCustomPick;
-        return (
-          <TouchableOpacity
-            style={styles.ddOverlay}
-            activeOpacity={1}
-            onPress={() => setDdKind(null)}
-          >
-            <View
-              style={[
-                styles.ddCard,
-                anchorPos && {
-                  top: anchorPos.y + 96,
-                  left: Math.max(12, Math.min(anchorPos.x + anchorPos.w / 2 - 130, winW - 272)),
-                },
-              ]}
+      {/* 自由赛制/自定义分数 下拉：居中 Modal + 限高列表，手机/Web 均可完整滚动选择 */}
+      <Modal visible={ddKind !== null} transparent animationType="fade" onRequestClose={() => setDdKind(null)}>
+        {ddKind !== null && (() => {
+          const opts = ddKind === 'free' ? FREE_GAMES_SELECTOR_RANGE : CUSTOM_SCORE_SELECTOR_RANGE;
+          const curIdx = ddKind === 'free' ? freeIdx : customScoreIndexOf(pointsToWin);
+          const curOn = ddKind === 'free' ? isFree : isCustomSelected;
+          const onPick = ddKind === 'free' ? applyFreePick : applyCustomPick;
+          return (
+            <TouchableOpacity
+              style={styles.ddOverlay}
+              activeOpacity={1}
+              onPress={() => setDdKind(null)}
             >
-              <ScrollView style={opts.length > 8 ? styles.ddListScroll : undefined} nestedScrollEnabled>
-                {opts.map((opt, i) => (
-                  <TouchableOpacity
-                    key={opt}
-                    style={styles.ddItem}
-                    activeOpacity={0.6}
-                    onPress={() => onPick(i)}
-                  >
-                    <Text
-                      style={[styles.ddItemText, curOn && curIdx === i && styles.ddItemTextOn]}
-                      numberOfLines={1}
+              <View style={styles.ddCard}>
+                <Text style={styles.ddTitle}>
+                  {t(ddKind === 'free' ? '选择赛制' : '选择每局分数')}
+                </Text>
+                <ScrollView style={styles.ddListScroll} nestedScrollEnabled>
+                  {opts.map((opt, i) => (
+                    <TouchableOpacity
+                      key={opt}
+                      style={styles.ddItem}
+                      activeOpacity={0.6}
+                      onPress={() => onPick(i)}
                     >
-                      {t(opt)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          </TouchableOpacity>
-        );
-      })()}
+                      <Text
+                        style={[styles.ddItemText, curOn && curIdx === i && styles.ddItemTextOn]}
+                        numberOfLines={1}
+                      >
+                        {t(opt)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+                <TouchableOpacity style={styles.ddClose} onPress={() => setDdKind(null)}>
+                  <Text style={styles.ddCloseText}>{t('关闭')}</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          );
+        })()}
+      </Modal>
 
       {/* 更多设置弹层 */}
       <Modal visible={moreVisible} transparent animationType="slide" onRequestClose={() => setMoreVisible(false)}>
@@ -477,18 +464,21 @@ const styles = StyleSheet.create({
 
   modalMask: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
 
-  // 自由赛制下拉（截图复刻：白卡圆角阴影、选项居中，覆盖在单选组上）
-  ddOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 30 },
+  // 自由赛制/自定义分数下拉：居中 Modal（手机/Web 稳定，可滚动）
+  ddOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', alignItems: 'center', justifyContent: 'center' },
   ddCard: {
-    position: 'absolute', width: 260, backgroundColor: '#fff', borderRadius: 14,
-    paddingVertical: 8,
+    width: 280, maxWidth: '86%', backgroundColor: '#fff', borderRadius: 14,
+    paddingVertical: 10,
     shadowColor: 'rgba(15,23,42,0.18)', shadowOpacity: 1, shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 }, elevation: 10,
   },
-  ddListScroll: { maxHeight: 336 },
-  ddItem: { height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
+  ddTitle: { fontSize: 15, fontWeight: '700', color: C.text, textAlign: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#eef0f3' },
+  ddListScroll: { maxHeight: 420 },
+  ddItem: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 10 },
   ddItemText: { fontSize: 16, color: '#1f2937' },
   ddItemTextOn: { color: RADIO_GREEN, fontWeight: '600' },
+  ddClose: { marginTop: 6, paddingVertical: 12, alignItems: 'center', borderTopWidth: 1, borderTopColor: '#eef0f3' },
+  ddCloseText: { fontSize: 15, color: '#6b7280' },
   modalCard: { backgroundColor: '#fff', borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, padding: 20, paddingBottom: 30 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: C.text, marginBottom: 14 },
   modalLabel: { fontSize: 13, color: C.sub, marginBottom: 8 },
